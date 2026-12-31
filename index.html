@@ -23,70 +23,77 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:7px 4px;bord
 #load i{display:block;width:240px;height:8px;background:#ffffff33;border-radius:8px;margin:14px auto 0;overflow:hidden}
 #load i:after{content:"";display:block;width:40%;height:100%;background:#ffb400;border-radius:8px;animation:go 1.1s infinite linear}
 @keyframes go{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+#pop{position:fixed;inset:0;background:#1c0b3dcc;display:none;place-items:center;padding:20px;z-index:20}
+#pop .box{background:#fff;width:100%;max-width:340px;border-radius:22px;padding:24px 20px;text-align:center;box-shadow:0 16px 40px #0006;animation:in .2s ease-out}
+#picon{width:68px;height:68px;border-radius:50%;margin:0 auto;display:grid;place-items:center;font-size:36px;font-weight:800;color:#fff}
+#ptitle{font-size:21px;margin:14px 0 6px}#ptext{font-size:16px;line-height:1.5;margin:0 0 16px;overflow-wrap:anywhere}
+.good #picon{background:#1b7f46}.bad #picon{background:#c62828}.ask #picon{background:#e08a00}
+@keyframes in{from{transform:scale(.85);opacity:0}}
+#pno{background:#ece7f6;color:#2b0f5c}
 </style></head><body><main>
 <div id="app"></div></main>
+<div id="pop" role="alertdialog" aria-labelledby="ptitle" aria-describedby="ptext"><div class="box"><div id="picon"></div><h3 id="ptitle"></h3><p id="ptext"></p>
+<button id="pyes"></button><button id="pno">Nahi, rehne dein</button></div></div>
 <div id="load" role="status"><div><span id="msg"></span><i></i></div></div>
 <script>
 // Yahan apna Apps Script /exec URL paste karein
 const API = 'https://script.google.com/macros/s/AKfycbx5DrujnteTf3xFGv0px3cwYvBgKDeLQ42__bgPBQh7BxA7jqUncEoB4XvNVBMDhkilxA/exec';
-const LOGO = 'logo.jpg', ADMIN = new URLSearchParams(location.search).get('page') === 'admin';
+const ADMIN = new URLSearchParams(location.search).get('page') === 'admin';
 const app = document.getElementById('app'), $ = i => document.getElementById(i);
-let me, pin, data;
+let me, pin, data, busy = false;
 const esc = v => String(v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const rs = n => '₹' + Number(n).toLocaleString('en-IN');
-const mname = k => k === 'OLD' ? 'Purana due' : new Date(k + '-15').toLocaleString('en-IN', {month: 'long', year: 'numeric'});
-const head = () => `<header><img src="${LOGO}" alt="logo"><div><h1>Roy Infotech Computer Education</h1>
+const head = () => `<header><img src="logo.jpg" alt="logo"><div><h1>Roy Infotech Computer Education</h1>
   <small>Pakki Dargah, Bankaghat, Patna 803201<br>royinfotech.patna@gmail.com | 9060180354</small></div></header>`;
 const show = h => app.innerHTML = head() + h;
-let busy = false;
+const stats = a => `<div class="stats"><div>Course fee<b>${rs(a.fee)}</b></div><div>Jama<b>${rs(a.paid)}</b></div><div>Baaki<b>${rs(a.balance)}</b></div></div>`;
+// type: good, bad, ask
+function popup(text, type = 'bad', yes) {
+  const [icon, title, btn] = {good: ['✓', 'Ho gaya!', 'Theek hai'], bad: ['!', 'Dhyan dein', 'Theek hai'], ask: ['?', 'Pakka karein', 'Haan, hatayein']}[type];
+  $('pop').className = type; $('picon').textContent = icon; $('ptitle').textContent = title; $('ptext').textContent = text;
+  $('pyes').textContent = btn; $('pno').style.display = yes ? '' : 'none';
+  $('pyes').onclick = () => { $('pop').style.display = 'none'; if (yes) yes(); };
+  $('pno').onclick = () => $('pop').style.display = 'none';
+  $('pop').style.display = 'grid'; $('pyes').focus();
+}
 async function run(fn, ok, ...args) {
   if (busy) return;
-  busy = true;
-  const text = {getStudent: 'Details dhoondh rahe hain', submitPayment: 'Payment submit ho raha hai', adminData: 'Login ho raha hai', decide: 'Payment update ho raha hai', cash: 'Cash save ho raha hai', addStudents: 'Student save ho raha hai', editStudent: 'Badlav save ho raha hai', setActive: 'List update ho rahi hai'}[fn];
-  $('msg').textContent = text + '... kripya rukein';
-  $('load').style.display = 'grid';
+  busy = true; $('msg').textContent = 'Process ho raha hai... kripya rukein'; $('load').style.display = 'grid';
   try {
     const r = await (await fetch(API, {method: 'POST', body: JSON.stringify({fn, args})})).json();
-    if (r.error) alert(r.error); else ok(r.data);
-  } catch (e) { alert('Network / URL problem: ' + e.message); }
+    if (r.error) popup(r.error); else ok(r.data);
+  } catch (e) { popup('Internet ya URL check karein. ' + e.message); }
   finally { busy = false; $('load').style.display = 'none'; }
 }
-
 function home() {
   show(`<div class="card"><b>Apni fee dekhein</b><input id="sid" placeholder="ID / Admission number">
   <button onclick="run('getStudent', student, $('sid').value)">Search</button></div>`);
 }
 function student(d) {
   me = d;
-  const open = d.months.filter(m => m.left - m.pending > 0);
-  show(`<div class="card"><b>${esc(d.name)}</b><br>${esc(d.id)} | ${esc(d.course)} | Monthly fee ${rs(d.fee)}
-  <div class="stats"><div>Total paid<b>${rs(d.paid)}</b></div><div>Abhi due<b>${rs(d.due)}</b></div><div>Course balance<b>${rs(d.balance)}</b></div></div></div>
-  ${open.length ? `<div class="card"><b>Fee jama karein</b><select id="mon" onchange="pick()">${open.map(m => `<option value="${m.key}">${mname(m.key)} (baaki ${rs(m.left - m.pending)})</option>`).join('')}</select>
-  <input id="amt" type="number" oninput="preview()"><div id="rest"></div><div id="upi"></div>
-  <input id="utr" inputmode="numeric" maxlength="12" placeholder="Payment ke baad 12 digit UTR likhein">
-  <button onclick="send('UPI')">UPI payment submit karein</button>
-  <button style="background:#1b7f46" onclick="send('Cash')">Maine cash diya hai</button></div>` : ''}
-  <div class="card"><b>Payment statement</b><table>${d.history.map((p, i) => `<tr><td>${p.date}<br>${mname(p.month)}</td><td>${rs(p.amount)}</td>
-  <td>${p.status === 'APPROVED' ? `<button class="s" onclick="slip(${i})">Slip</button>` : p.status === 'PENDING' ? 'Verify ho raha hai' : 'Reject'}</td></tr>`).join('') || '<tr><td>Abhi koi payment nahi</td></tr>'}</table>
+  const max = d.balance - d.pending;
+  show(`<div class="card"><b>${esc(d.name)}</b><br>${esc(d.id)} | ${esc(d.course)}<br><small>Admission: ${d.admitted}</small>${stats(d)}</div>
+  ${max > 0 ? `<div class="card"><b>Installment jama karein</b><input id="amt" type="number" placeholder="Jitna jama karna hai (max ${max})" oninput="preview()"><div id="upi"></div>
+  <input id="utr" inputmode="numeric" maxlength="12" placeholder="UPI payment ke baad 12 digit UTR">
+  <button onclick="send('UPI')">UPI payment submit karein</button><button style="background:#1b7f46" onclick="send('Cash')">Maine cash diya hai</button></div>` : ''}
+  <div class="card"><b>Payment statement</b><table>${d.history.map((p, i) => `<tr><td>${p.date}<br>${p.no ? 'Installment ' + p.no : ''}</td><td>${rs(p.amount)}<br><small>${p.mode}</small></td>
+  <td>${p.status === 'APPROVED' ? `Baaki ${rs(p.balance)}<br><button class="s" onclick="slip(${i})">Slip</button>` : p.status === 'PENDING' ? 'Verify ho raha hai' : 'Reject'}</td></tr>`).join('') || '<tr><td>Abhi koi payment nahi</td></tr>'}</table>
   <button onclick="run('getStudent', student, me.id)">Refresh</button></div>`);
-  if (open.length) pick();
 }
-const sel = () => me.months.find(m => m.key === $('mon').value);
-function pick() { $('amt').value = sel().left - sel().pending; preview(); }
 function preview() {
-  const m = sel(), a = Number($('amt').value) || 0;
-  $('rest').innerHTML = `Is month ka baaki rahega: <b>${rs(Math.max(0, m.left - m.pending - a))}</b>`;
+  const a = Number($('amt').value) || 0;
   const link = `upi://pay?pa=${me.upi}&pn=Roy%20Infotech&am=${a}&cu=INR&tn=${encodeURIComponent(me.id)}`;
-  $('upi').innerHTML = me.upi && a > 0 ? `<div style="text-align:center"><p>Kisi bhi UPI app se scan karein</p><div id="uq" style="display:inline-block"></div><br><small>UPI ID: ${esc(me.upi)}</small></div><a href="${link}"><button>Is phone ke UPI app se ${rs(a)} pay karein</button></a>` : '';
+  const ok = a > 0 && a <= me.balance - me.pending;
+  $('upi').innerHTML = !ok ? '' : `<p>Jama karne ke baad baaki: <b>${rs(me.balance - me.pending - a)}</b></p>` + (me.upi ? `<div style="text-align:center"><div id="uq" style="display:inline-block"></div><br><small>UPI ID: ${esc(me.upi)}</small></div><a href="${link}"><button>Is phone ke UPI app se pay karein</button></a>` : '');
   if ($('uq')) new QRCode($('uq'), {text: link, width: 200, height: 200});
 }
 function send(mode) {
-  run('submitPayment', d => { student(d); alert('Submit ho gaya. Verify hone par slip milegi.'); }, me.id, $('mon').value, $('amt').value, $('utr').value, mode);
+  run('submitPayment', d => { student(d); popup('Payment submit ho gaya. Verify hone par slip milegi.', 'good'); }, me.id, $('amt').value, $('utr').value, mode);
 }
 function slip(i) {
   const p = me.history[i];
   app.innerHTML = `<div id="slip">${head()}<h2 style="text-align:center">FEE RECEIPT</h2>
-  <table>${[['Receipt no.', p.receipt], ['Date', p.date], ['Student', me.name], ['ID / Admission no.', me.id], ['Course', me.course], ['Fee month', mname(p.month)], ['Mode', p.mode + ' ' + p.utr], ['Course balance (aaj)', rs(me.balance)]]
+  <table>${[['Receipt no.', p.receipt], ['Date', p.date], ['Student', me.name], ['ID / Admission no.', me.id], ['Course', me.course], ['Installment', p.no], ['Mode', p.mode + ' ' + p.utr], ['Course fee', rs(me.fee)], ['Ab tak jama', rs(p.paid)], ['Baaki', rs(p.balance)]]
   .map(r => `<tr><td>${r[0]}</td><td><b>${esc(r[1])}</b></td></tr>`).join('')}</table>
   <div class="amt">PAID ${rs(p.amount)}</div><p style="text-align:center"><small>Yah computer generated receipt hai.</small></p></div>
   <div class="no"><button onclick="save('${p.receipt}')">Slip download karein</button><button onclick="print()">Print / PDF</button><button onclick="student(me)">Wapas</button></div>`;
@@ -98,41 +105,36 @@ function save(n) {
   });
 }
 function login() { show(`<div class="card"><b>Admin</b><input id="pin" type="password" placeholder="PIN"><button onclick="pin = $('pin').value; run('adminData', admin, pin)">Login</button></div>`); }
-const FIELDS = [['ID / Admission no.', 'RI-48271'], ['Student ka naam', 'Rahul Kumar'], ['Course', 'ADCA'], ['Mobile number', '10 digit', 'tel'],
-  ['Har mahine ki fee (₹)', '500', 'number'], ['Fee kis mahine se shuru', '2027-01', 'month'], ['Course kitne mahine ka', '12', 'number'], ['Purana baaki (₹), nahi to 0', '0', 'number']];
-function saved(d) { admin(d); alert('Student save ho gaya'); }
-function addOne() {
-  const v = FIELDS.map((f, i) => $('f' + i).value.replace(/[,\t\n]/g, ' ').trim());
-  if ([0, 1, 4, 5, 6].some(i => !v[i])) return alert('ID, naam, fee, shuru mahina aur kitne mahine zaroor bharein.');
-  run('addStudents', saved, pin, v.join('\t'));
-}
-function edit(i) {
-  data.students[i].v.forEach((x, j) => $('f' + j).value = x);
-  $('f0').readOnly = true;
-  $('savebtn').textContent = 'Badlav save karein';
-  $('savebtn').onclick = () => run('editStudent', saved, pin, FIELDS.map((f, j) => $('f' + j).value));
-  scrollTo(0, $('f0').offsetTop - 60);
-}
-function del(i) {
-  const s = data.students[i];
-  if (confirm(s.name + ' ko hatayein?')) run('setActive', admin, pin, s.id, false);
-}
+const val = () => ({id: $('fid').value, name: $('fname').value, course: $('fcourse').value, mobile: $('fmob').value, fee: $('ffee').value, first: $('ffirst').value});
 function admin(d) {
   data = d;
-  show(`<div class="card"><b>Verify karne wale payment (${d.pending.length})</b><p><small>Bank / UPI statement mein UTR aur amount milane ya cash hath mein aane ke baad hi Approve karein.</small></p>
-  ${d.pending.map(p => `<p>${esc(p.ID)} | ${mname(p.Month)} | ${rs(p.Amount)}<br>${p.Mode} ${p.UTR}<br>
+  show(`<div class="card"><b>1. Course aur fee</b>${d.courses.map(c => `<p>${esc(c.name)}: ${rs(c.fee)}</p>`).join('')}
+  <input id="cname" placeholder="Course (ADCA)"><input id="cfee" type="number" placeholder="Total course fee"><button onclick="run('saveCourse', d => { admin(d); popup('Course fee save ho gayi.', 'good'); }, pin, $('cname').value, $('cfee').value)">Course fee save karein</button></div>
+  <div class="card"><b>2. Admission / Student</b><input id="fid" placeholder="ID / Admission no."><input id="fname" placeholder="Student ka naam">
+  <select id="fcourse"><option value="">Course chunein</option>${d.courses.map(c => `<option value="${esc(c.name)}">${esc(c.name)} - ${rs(c.fee)}</option>`).join('')}</select>
+  <input id="fmob" type="tel" placeholder="Mobile"><input id="ffee" type="number" placeholder="Alag fee / discount (khali = course fee)">
+  <input id="ffirst" type="number" placeholder="Admission ke din jama (jaise 2000)">
+  <button id="sbtn" onclick="run('saveStudent', d => { admin(d); popup('Student save ho gaya.', 'good'); }, pin, val(), false)">Student save karein</button></div>
+  <div class="card"><b>Installment entry</b><input id="pid" placeholder="ID"><input id="pamt" type="number" placeholder="Amount"><select id="pmode"><option>Cash</option><option>UPI</option></select>
+  <button onclick="run('cash', d => { admin(d); popup('Fee jama ho gayi.', 'good'); }, pin, $('pid').value, $('pamt').value, $('pmode').value)">Jama karein</button></div>
+  <div class="card"><b>Verify karne wale payment (${d.pending.length})</b><p><small>Paisa milne ke baad hi Approve karein.</small></p>${d.pending.map(p => `<p>${esc(p.ID)} | ${rs(p.Amount)} | ${p.Mode} ${p.UTR}<br>
   <button class="s" onclick="run('decide', admin, pin, '${p.Receipt}', true)">Approve</button> <button class="s" onclick="run('decide', admin, pin, '${p.Receipt}', false)">Reject</button></p>`).join('')}</div>
-  <div class="card"><b>Naya student jodein</b>
-  ${FIELDS.map((f, i) => `<label>${f[0]}<input id="f${i}" type="${f[2] || 'text'}" placeholder="${f[1]}"></label>`).join('')}
-  <button id="savebtn" onclick="addOne()">Student save karein</button>
-  <details><summary>Bahut saare student ek saath (Excel se copy-paste)</summary><p><small>Excel mein yahi 8 column isi kram mein banayein, rows copy karke yahan paste karein. StartMonth aise likhein: 2027-01</small></p>
-  <textarea id="bulk" rows="4"></textarea><button onclick="run('addStudents', saved, pin, $('bulk').value)">Sab save karein</button></details></div>
-  <div class="card"><b>Cash payment</b><input id="cid" placeholder="ID"><input id="cm" placeholder="Month (2027-01) ya OLD"><input id="ca" type="number" placeholder="Amount">
-  <button onclick="run('cash', admin, pin, $('cid').value, $('cm').value.trim().toUpperCase(), $('ca').value)">Cash save karein</button></div>
-  <div class="card"><b>Students</b><table>${d.students.map((s, i) => `<tr><td>${esc(s.id)}<br>${esc(s.name)}</td><td>Due ${rs(s.due)}<br>Balance ${rs(s.balance)}</td>
+  <div class="card"><b>Students</b><table>${d.students.map((s, i) => `<tr><td>${esc(s.id)}<br>${esc(s.name)}</td><td>Jama ${rs(s.paid)}<br>Baaki ${rs(s.balance)}</td>
   <td>${s.active ? `<button class="s" onclick="edit(${i})">Edit</button> <button class="s" onclick="del(${i})">Delete</button>` : `<button class="s" onclick="run('setActive', admin, pin, data.students[${i}].id, true)">Wapas laayein</button>`}</td></tr>`).join('')}</table></div>
   <div class="card"><b>Institute QR</b><div id="qr"></div></div>`);
   new QRCode($('qr'), {text: location.origin + location.pathname, width: 220, height: 220});
+}
+function edit(i) {
+  const s = data.students[i];
+  $('fid').value = s.id; $('fid').readOnly = true; $('fname').value = s.name; $('fcourse').value = s.course;
+  $('fmob').value = s.mobile; $('ffee').value = s.fee; $('ffirst').hidden = true;
+  $('sbtn').textContent = 'Badlav save karein';
+  $('sbtn').onclick = () => run('saveStudent', d => { admin(d); popup('Badlav save ho gaya.', 'good'); }, pin, val(), true);
+  $('fid').scrollIntoView();
+}
+function del(i) {
+  const s = data.students[i];
+  popup(s.name + ' ko list se hatayein?', 'ask', () => run('setActive', admin, pin, s.id, false));
 }
 ADMIN ? login() : home();
 </script></body></html>
