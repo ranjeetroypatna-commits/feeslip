@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="hi-Latn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Roy Infotech Fee</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#f3f0fa;color:#241445}
+main{max-width:560px;margin:auto;padding:12px}
+header{display:flex;gap:12px;align-items:center;background:linear-gradient(135deg,#2b0f5c,#7a1fa2);color:#fff;padding:14px;border-radius:16px;border-bottom:5px solid #ffb400}
+header img{width:72px;height:72px;border-radius:50%;background:#fff}
+h1{font-size:18px;margin:0}header small{display:block;line-height:1.5}
+.card{background:#fff;border-radius:14px;padding:14px;margin-top:12px;box-shadow:0 3px 12px #2b0f5c1a;overflow-x:auto}
+input,select,textarea,button{width:100%;font:inherit;padding:11px;margin:5px 0;border-radius:10px;border:1px solid #cfc4e6}
+button{background:#5b1a8e;color:#fff;border:0;font-weight:600;cursor:pointer}
+label{display:block;margin-top:8px;font-size:14px;font-weight:600}summary{cursor:pointer;margin-top:10px}
+button.s{width:auto;padding:6px 12px}
+.stats{display:flex;gap:8px}.stats div{flex:1;background:#f3f0fa;border-radius:10px;padding:8px;font-size:12px}.stats b{display:block;font-size:19px}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:7px 4px;border-bottom:1px solid #eee}
+#slip{background:#fff;margin-top:12px;border:2px solid #5b1a8e;border-radius:16px;padding:10px}
+.amt{background:#fff3d1;color:#2b0f5c;text-align:center;font-size:28px;font-weight:800;padding:10px;border-radius:10px;margin:10px 0}
+@media print{.no{display:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+#load{position:fixed;inset:0;background:#2b0f5ccc;display:none;place-content:center;text-align:center;color:#fff;font-weight:600;z-index:9}
+#load i{display:block;width:240px;height:8px;background:#ffffff33;border-radius:8px;margin:14px auto 0;overflow:hidden}
+#load i:after{content:"";display:block;width:40%;height:100%;background:#ffb400;border-radius:8px;animation:go 1.1s infinite linear}
+@keyframes go{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+</style></head><body><main>
+<div id="app"></div></main>
+<div id="load" role="status"><div><span id="msg"></span><i></i></div></div>
+<script>
+// Yahan apna Apps Script /exec URL paste karein
+const API = 'https://script.google.com/macros/s/AKfycbx5DrujnteTf3xFGv0px3cwYvBgKDeLQ42__bgPBQh7BxA7jqUncEoB4XvNVBMDhkilxA/exec';
+const LOGO = 'logo.jpg', ADMIN = new URLSearchParams(location.search).get('page') === 'admin';
+const app = document.getElementById('app'), $ = i => document.getElementById(i);
+let me, pin, data;
+const esc = v => String(v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const rs = n => '₹' + Number(n).toLocaleString('en-IN');
+const mname = k => k === 'OLD' ? 'Purana due' : new Date(k + '-15').toLocaleString('en-IN', {month: 'long', year: 'numeric'});
+const head = () => `<header><img src="${LOGO}" alt="logo"><div><h1>Roy Infotech Computer Education</h1>
+  <small>Pakki Dargah, Bankaghat, Patna 803201<br>royinfotech.patna@gmail.com | 9060180354</small></div></header>`;
+const show = h => app.innerHTML = head() + h;
+let busy = false;
+async function run(fn, ok, ...args) {
+  if (busy) return;
+  busy = true;
+  const text = {getStudent: 'Details dhoondh rahe hain', submitPayment: 'Payment submit ho raha hai', adminData: 'Login ho raha hai', decide: 'Payment update ho raha hai', cash: 'Cash save ho raha hai', addStudents: 'Student save ho raha hai', editStudent: 'Badlav save ho raha hai', setActive: 'List update ho rahi hai'}[fn];
+  $('msg').textContent = text + '... kripya rukein';
+  $('load').style.display = 'grid';
+  try {
+    const r = await (await fetch(API, {method: 'POST', body: JSON.stringify({fn, args})})).json();
+    if (r.error) alert(r.error); else ok(r.data);
+  } catch (e) { alert('Network / URL problem: ' + e.message); }
+  finally { busy = false; $('load').style.display = 'none'; }
+}
+
+function home() {
+  show(`<div class="card"><b>Apni fee dekhein</b><input id="sid" placeholder="ID / Admission number">
+  <button onclick="run('getStudent', student, $('sid').value)">Search</button></div>`);
+}
+function student(d) {
+  me = d;
+  const open = d.months.filter(m => m.left - m.pending > 0);
+  show(`<div class="card"><b>${esc(d.name)}</b><br>${esc(d.id)} | ${esc(d.course)} | Monthly fee ${rs(d.fee)}
+  <div class="stats"><div>Total paid<b>${rs(d.paid)}</b></div><div>Abhi due<b>${rs(d.due)}</b></div><div>Course balance<b>${rs(d.balance)}</b></div></div></div>
+  ${open.length ? `<div class="card"><b>Fee jama karein</b><select id="mon" onchange="pick()">${open.map(m => `<option value="${m.key}">${mname(m.key)} (baaki ${rs(m.left - m.pending)})</option>`).join('')}</select>
+  <input id="amt" type="number" oninput="preview()"><div id="rest"></div><div id="upi"></div>
+  <input id="utr" inputmode="numeric" maxlength="12" placeholder="Payment ke baad 12 digit UTR likhein">
+  <button onclick="send('UPI')">UPI payment submit karein</button>
+  <button style="background:#1b7f46" onclick="send('Cash')">Maine cash diya hai</button></div>` : ''}
+  <div class="card"><b>Payment statement</b><table>${d.history.map((p, i) => `<tr><td>${p.date}<br>${mname(p.month)}</td><td>${rs(p.amount)}</td>
+  <td>${p.status === 'APPROVED' ? `<button class="s" onclick="slip(${i})">Slip</button>` : p.status === 'PENDING' ? 'Verify ho raha hai' : 'Reject'}</td></tr>`).join('') || '<tr><td>Abhi koi payment nahi</td></tr>'}</table>
+  <button onclick="run('getStudent', student, me.id)">Refresh</button></div>`);
+  if (open.length) pick();
+}
+const sel = () => me.months.find(m => m.key === $('mon').value);
+function pick() { $('amt').value = sel().left - sel().pending; preview(); }
+function preview() {
+  const m = sel(), a = Number($('amt').value) || 0;
+  $('rest').innerHTML = `Is month ka baaki rahega: <b>${rs(Math.max(0, m.left - m.pending - a))}</b>`;
+  const link = `upi://pay?pa=${me.upi}&pn=Roy%20Infotech&am=${a}&cu=INR&tn=${encodeURIComponent(me.id)}`;
+  $('upi').innerHTML = me.upi && a > 0 ? `<div style="text-align:center"><p>Kisi bhi UPI app se scan karein</p><div id="uq" style="display:inline-block"></div><br><small>UPI ID: ${esc(me.upi)}</small></div><a href="${link}"><button>Is phone ke UPI app se ${rs(a)} pay karein</button></a>` : '';
+  if ($('uq')) new QRCode($('uq'), {text: link, width: 200, height: 200});
+}
+function send(mode) {
+  run('submitPayment', d => { student(d); alert('Submit ho gaya. Verify hone par slip milegi.'); }, me.id, $('mon').value, $('amt').value, $('utr').value, mode);
+}
+function slip(i) {
+  const p = me.history[i];
+  app.innerHTML = `<div id="slip">${head()}<h2 style="text-align:center">FEE RECEIPT</h2>
+  <table>${[['Receipt no.', p.receipt], ['Date', p.date], ['Student', me.name], ['ID / Admission no.', me.id], ['Course', me.course], ['Fee month', mname(p.month)], ['Mode', p.mode + ' ' + p.utr], ['Course balance (aaj)', rs(me.balance)]]
+  .map(r => `<tr><td>${r[0]}</td><td><b>${esc(r[1])}</b></td></tr>`).join('')}</table>
+  <div class="amt">PAID ${rs(p.amount)}</div><p style="text-align:center"><small>Yah computer generated receipt hai.</small></p></div>
+  <div class="no"><button onclick="save('${p.receipt}')">Slip download karein</button><button onclick="print()">Print / PDF</button><button onclick="student(me)">Wapas</button></div>`;
+}
+function save(n) {
+  html2canvas($('slip'), {scale: 2}).then(c => {
+    const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = n + '.png';
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+}
+function login() { show(`<div class="card"><b>Admin</b><input id="pin" type="password" placeholder="PIN"><button onclick="pin = $('pin').value; run('adminData', admin, pin)">Login</button></div>`); }
+const FIELDS = [['ID / Admission no.', 'RI-48271'], ['Student ka naam', 'Rahul Kumar'], ['Course', 'ADCA'], ['Mobile number', '10 digit', 'tel'],
+  ['Har mahine ki fee (₹)', '500', 'number'], ['Fee kis mahine se shuru', '2027-01', 'month'], ['Course kitne mahine ka', '12', 'number'], ['Purana baaki (₹), nahi to 0', '0', 'number']];
+function saved(d) { admin(d); alert('Student save ho gaya'); }
+function addOne() {
+  const v = FIELDS.map((f, i) => $('f' + i).value.replace(/[,\t\n]/g, ' ').trim());
+  if ([0, 1, 4, 5, 6].some(i => !v[i])) return alert('ID, naam, fee, shuru mahina aur kitne mahine zaroor bharein.');
+  run('addStudents', saved, pin, v.join('\t'));
+}
+function edit(i) {
+  data.students[i].v.forEach((x, j) => $('f' + j).value = x);
+  $('f0').readOnly = true;
+  $('savebtn').textContent = 'Badlav save karein';
+  $('savebtn').onclick = () => run('editStudent', saved, pin, FIELDS.map((f, j) => $('f' + j).value));
+  scrollTo(0, $('f0').offsetTop - 60);
+}
+function del(i) {
+  const s = data.students[i];
+  if (confirm(s.name + ' ko hatayein?')) run('setActive', admin, pin, s.id, false);
+}
+function admin(d) {
+  data = d;
+  show(`<div class="card"><b>Verify karne wale payment (${d.pending.length})</b><p><small>Bank / UPI statement mein UTR aur amount milane ya cash hath mein aane ke baad hi Approve karein.</small></p>
+  ${d.pending.map(p => `<p>${esc(p.ID)} | ${mname(p.Month)} | ${rs(p.Amount)}<br>${p.Mode} ${p.UTR}<br>
+  <button class="s" onclick="run('decide', admin, pin, '${p.Receipt}', true)">Approve</button> <button class="s" onclick="run('decide', admin, pin, '${p.Receipt}', false)">Reject</button></p>`).join('')}</div>
+  <div class="card"><b>Naya student jodein</b>
+  ${FIELDS.map((f, i) => `<label>${f[0]}<input id="f${i}" type="${f[2] || 'text'}" placeholder="${f[1]}"></label>`).join('')}
+  <button id="savebtn" onclick="addOne()">Student save karein</button>
+  <details><summary>Bahut saare student ek saath (Excel se copy-paste)</summary><p><small>Excel mein yahi 8 column isi kram mein banayein, rows copy karke yahan paste karein. StartMonth aise likhein: 2027-01</small></p>
+  <textarea id="bulk" rows="4"></textarea><button onclick="run('addStudents', saved, pin, $('bulk').value)">Sab save karein</button></details></div>
+  <div class="card"><b>Cash payment</b><input id="cid" placeholder="ID"><input id="cm" placeholder="Month (2027-01) ya OLD"><input id="ca" type="number" placeholder="Amount">
+  <button onclick="run('cash', admin, pin, $('cid').value, $('cm').value.trim().toUpperCase(), $('ca').value)">Cash save karein</button></div>
+  <div class="card"><b>Students</b><table>${d.students.map((s, i) => `<tr><td>${esc(s.id)}<br>${esc(s.name)}</td><td>Due ${rs(s.due)}<br>Balance ${rs(s.balance)}</td>
+  <td>${s.active ? `<button class="s" onclick="edit(${i})">Edit</button> <button class="s" onclick="del(${i})">Delete</button>` : `<button class="s" onclick="run('setActive', admin, pin, data.students[${i}].id, true)">Wapas laayein</button>`}</td></tr>`).join('')}</table></div>
+  <div class="card"><b>Institute QR</b><div id="qr"></div></div>`);
+  new QRCode($('qr'), {text: location.origin + location.pathname, width: 220, height: 220});
+}
+ADMIN ? login() : home();
+</script></body></html>
