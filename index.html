@@ -77,7 +77,7 @@ function student(d) {
   <input id="utr" inputmode="numeric" maxlength="12" placeholder="UPI payment ke baad 12 digit UTR">
   <button onclick="send('UPI')">UPI payment submit karein</button><button style="background:#1b7f46" onclick="send('Cash')">Maine cash diya hai</button></div>` : ''}
   <div class="card"><b>Payment statement</b><table>${d.history.map((p, i) => `<tr><td>${p.date}<br>${p.no ? 'Installment ' + p.no : ''}</td><td>${rs(p.amount)}<br><small>${p.mode}</small></td>
-  <td>${p.status === 'APPROVED' ? `Baaki ${rs(p.balance)}<br><button class="s" onclick="slip(${i})">Slip</button>` : p.status === 'PENDING' ? 'Verify ho raha hai' : 'Reject'}</td></tr>`).join('') || '<tr><td>Abhi koi payment nahi</td></tr>'}</table>
+  <td>${p.status === 'APPROVED' ? `Baaki ${rs(p.balance)}<br><button class="s" onclick="slip(${i})">Slip</button>` : p.status === 'PENDING' ? 'Verify ho raha hai' : 'Cancel'}</td></tr>`).join('') || '<tr><td>Abhi koi payment nahi</td></tr>'}</table>
   <button onclick="run('getStudent', student, me.id)">Refresh</button></div>`);
 }
 function preview() {
@@ -120,10 +120,20 @@ function admin(d) {
   <div class="card"><b>Verify karne wale payment (${d.pending.length})</b><p><small>Paisa milne ke baad hi Approve karein.</small></p>${d.pending.map(p => `<p>${esc(p.ID)} | ${rs(p.Amount)} | ${p.Mode} ${p.UTR}<br>
   <button class="s" onclick="run('decide', admin, pin, '${p.Receipt}', true)">Approve</button> <button class="s" onclick="run('decide', admin, pin, '${p.Receipt}', false)">Reject</button></p>`).join('')}</div>
   <div class="card"><b>Students</b><table>${d.students.map((s, i) => `<tr><td>${esc(s.id)}<br>${esc(s.name)}</td><td>Jama ${rs(s.paid)}<br>Baaki ${rs(s.balance)}</td>
-  <td>${s.active ? `<button class="s" onclick="edit(${i})">Edit</button> <button class="s" onclick="del(${i})">Delete</button>` : `<button class="s" onclick="run('setActive', admin, pin, data.students[${i}].id, true)">Wapas laayein</button>`}</td></tr>`).join('')}</table></div>
+  <td>${s.active ? `<button class="s" onclick="pays(${i})">Payments</button> <button class="s" onclick="edit(${i})">Edit</button> <button class="s" onclick="del(${i})">Delete</button>` : `<button class="s" onclick="run('setActive', admin, pin, data.students[${i}].id, true)">Wapas laayein</button>`}</td></tr>`).join('')}</table></div>
+  <div id="fix"></div>
   <div class="card"><b>Institute QR</b><div id="qr"></div></div>`);
   new QRCode($('qr'), {text: location.origin + location.pathname, width: 220, height: 220});
 }
+function pays(i) {
+  const s = data.students[i], list = s.history.filter(p => p.status === 'APPROVED');
+  $('fix').innerHTML = `<div class="card"><b>${esc(s.name)} ke payments</b>${list.map(p => `<p>${p.date} | ${p.receipt} | ${p.mode}</p>
+  <input id="x${p.receipt}" type="number" value="${p.amount}">
+  <button class="s" onclick="fix('${p.receipt}', $('x${p.receipt}').value)">Amount badlein</button> <button class="s" style="background:#c62828" onclick="cancelPay('${p.receipt}')">Payment hatayein</button>`).join('') || '<p>Koi payment nahi</p>'}</div>`;
+  $('fix').scrollIntoView();
+}
+const fix = (r, amt) => Number(amt) > 0 ? run('fixPayment', d => { admin(d); popup('Amount badal gaya.', 'good'); }, pin, r, amt) : popup('Sahi amount likhein.');
+const cancelPay = r => popup('Receipt ' + r + ' wala payment hatayein?', 'ask', () => run('fixPayment', d => { admin(d); popup('Payment hat gaya.', 'good'); }, pin, r, 0));
 function edit(i) {
   const s = data.students[i];
   $('fid').value = s.id; $('fid').readOnly = true; $('fname').value = s.name; $('fcourse').value = s.course;
