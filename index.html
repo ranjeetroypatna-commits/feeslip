@@ -3,21 +3,26 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:system-ui,sans-serif;background:#f3f0fa;color:#241445}
-main{max-width:560px;margin:auto;padding:12px}
-header{display:flex;gap:12px;align-items:center;background:linear-gradient(135deg,#2b0f5c,#7a1fa2);color:#fff;padding:14px;border-radius:16px;border-bottom:5px solid #ffb400}
-header img{width:72px;height:72px;border-radius:50%;background:#fff}
-h1{font-size:18px;margin:0}header small{display:block;line-height:1.5}
-.card{background:#fff;border-radius:14px;padding:14px;margin-top:12px;box-shadow:0 3px 12px #2b0f5c1a;overflow-x:auto}
-input,select,textarea,button{width:100%;font:inherit;padding:11px;margin:5px 0;border-radius:10px;border:1px solid #cfc4e6}
-button{background:#5b1a8e;color:#fff;border:0;font-weight:600;cursor:pointer}
-label{display:block;margin-top:8px;font-size:14px;font-weight:600}summary{cursor:pointer;margin-top:10px}
-button.s{width:auto;padding:6px 12px}
-.stats{display:flex;gap:8px}.stats div{flex:1;background:#f3f0fa;border-radius:10px;padding:8px;font-size:12px}.stats b{display:block;font-size:19px}
-table{width:100%;border-collapse:collapse;font-size:14px}td{padding:7px 4px;border-bottom:1px solid #eee}
-#slip{background:#fff;margin-top:12px;border:2px solid #5b1a8e;border-radius:16px;padding:10px}
-.amt{background:#fff3d1;color:#2b0f5c;text-align:center;font-size:28px;font-weight:800;padding:10px;border-radius:10px;margin:10px 0}
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:#f4f1fb;color:#24104f}
+main{max-width:480px;margin:auto;padding:12px}body.admin main{max-width:1040px}
+img{max-width:100%}
+header{display:flex;gap:12px;align-items:center;background:#3d0c7a;color:#fff;padding:14px;border-radius:14px}
+header img{width:64px;height:64px;border-radius:50%;background:#fff}h1{font-size:18px;margin:0}h1 span,.brand span{color:#ffd21f;display:block}header small{display:block;line-height:1.5}
+.brand{text-align:center}.brand img{width:96px;height:96px;border-radius:50%}.brand h1{font-size:25px}.brand span{color:#5b14a8}.brand p{border-top:2px solid #6a1bc0;padding-top:10px;margin:10px 0 0;font-size:14px}
+.card{background:#fff;border:1px solid #e4dcf5;border-radius:14px;padding:16px;margin-top:12px;overflow-x:auto;scroll-margin-top:70px}
+.title{background:#3d0c7a;color:#fff;margin:-16px -16px 14px;padding:18px;font-size:22px;font-weight:700;text-align:center}.title em{color:#ffd21f;font-style:normal}
+input,select,button{width:100%;font:inherit;padding:12px;margin:5px 0;border-radius:10px;border:1px solid #c7b8e8;background:#fff;color:inherit}
+button{background:#4b0f96;color:#fff;border:0;font-weight:600;cursor:pointer}button:disabled{opacity:.4}
+button.s{width:auto;padding:7px 12px;margin:2px}
+.stats{display:flex;gap:8px;margin-top:10px}.stats div{flex:1;background:#f4f1fb;border-radius:10px;padding:8px;font-size:12px}.stats b{display:block;font-size:18px}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:8px 4px;border-bottom:1px solid #eee}
+.pager{display:flex;justify-content:space-between;align-items:center}
+.side{position:sticky;top:0;z-index:5;display:flex;gap:6px;overflow-x:auto;background:#2a0a5e;padding:8px;border-radius:12px}
+.side a,.side button{flex:none;width:auto;color:#fff;text-decoration:none;padding:9px 12px;margin:0;border-radius:8px;background:#ffffff1a;font-size:14px}
+.side button.out{background:#c62828}.side img{display:none}
+@media(min-width:800px){.shell{display:grid;grid-template-columns:210px 1fr;gap:16px;align-items:start}.side{flex-direction:column;top:12px;padding:16px;min-height:80vh}.side img{display:block;width:90px;height:90px;border-radius:50%;margin:0 auto 12px}.side a,.side button{width:100%;text-align:left}}
+#slip{background:#fff;margin-top:12px;border:2px solid #4b0f96;border-radius:14px;padding:10px}
+.amt{background:#fff3d1;text-align:center;font-size:28px;font-weight:800;padding:10px;border-radius:10px;margin:10px 0}
 @media print{.no{display:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 #load{position:fixed;inset:0;background:#2b0f5ccc;display:none;place-content:center;text-align:center;color:#fff;font-weight:600;z-index:9}
 #load i{display:block;width:240px;height:8px;background:#ffffff33;border-radius:8px;margin:14px auto 0;overflow:hidden}
@@ -30,6 +35,18 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:7px 4px;bord
 .good #picon{background:#1b7f46}.bad #picon{background:#c62828}.ask #picon{background:#e08a00}
 @keyframes in{from{transform:scale(.85);opacity:0}}
 #pno{background:#ece7f6;color:#2b0f5c}
+.home{margin:-12px;min-height:100vh;min-height:100dvh;background:#f5f0ff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 150' preserveAspectRatio='none'%3E%3Cpath d='M0 70Q70 30 160 65T400 10V150H0Z' fill='%23dcc8fb'/%3E%3Cpath d='M0 120Q100 70 220 100T400 70V150H0Z' fill='%23bb9af5'/%3E%3C/svg%3E") bottom/100% 150px no-repeat;padding-bottom:160px;text-align:center}
+.bar{background:linear-gradient(120deg,#33076b,#7412b0);color:#fff;font-size:24px;font-weight:700;padding:18px;border-radius:0 0 28px 28px}.bar span,.name span{display:block}.bar span{color:#ffd21f;font-size:19px}
+.box{margin:14px;background:#fff;border-radius:22px;box-shadow:0 6px 18px #4b0f9626;overflow:hidden}
+.crest{display:flex;align-items:center;justify-content:center;gap:16px;padding-top:14px}.crest img{width:104px;height:104px;border-radius:50%;border:3px solid #7a22d6}
+.crest i{width:64px;height:28px;background:repeating-linear-gradient(#cdb5f3 0 3px,transparent 3px 12px)}
+.name{font-size:28px;font-weight:800;color:#2d0866;line-height:1.25}.name span{color:#5b14a8;font-size:22px}
+.addr{margin:12px 20px 0;border-top:3px solid #6a1bc0;padding:12px 0 14px;font-size:13px;font-weight:600;display:flex;gap:6px;justify-content:center;align-items:center}
+.hero{background:linear-gradient(120deg,#7a14d0,#3d0878,#7a14c0);color:#fff;display:flex;gap:14px;align-items:center;justify-content:center;padding:20px 10px 34px;font-size:25px;font-weight:800}.hero em{color:#ffd21f;font-style:normal}
+.form{background:#fff;border-radius:20px 20px 0 0;margin-top:-18px;padding:18px;text-align:left}
+.lab{display:flex;gap:10px;align-items:center;font-weight:700}
+.field{display:flex;align-items:center;gap:10px;border:2px solid #c9b3ee;border-radius:14px;padding:0 14px;margin:10px 0}.field input{border:0;margin:0;padding:14px 0;outline:0;min-width:0}.field:focus-within{border-color:#6a1bc0}
+.form button{display:flex;gap:10px;justify-content:center;align-items:center;font-size:21px;padding:15px;border-radius:14px;background:linear-gradient(#6610c4,#450890)}
 </style></head><body><main>
 <div id="app"></div></main>
 <div id="pop" role="alertdialog" aria-labelledby="ptitle" aria-describedby="ptext"><div class="box"><div id="picon"></div><h3 id="ptitle"></h3><p id="ptext"></p>
@@ -43,7 +60,7 @@ const app = document.getElementById('app'), $ = i => document.getElementById(i);
 let me, pin, data, busy = false;
 const esc = v => String(v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const rs = n => '₹' + Number(n).toLocaleString('en-IN');
-const head = () => `<header><img src="logo.jpg" alt="logo"><div><h1>Roy Infotech Computer Education</h1>
+const head = () => `<header><img loading="lazy" src="logo.jpg" alt="logo"><div><h1>Roy Infotech<span>Computer Education</span></h1>
   <small>Pakki Dargah, Bankaghat, Patna 803201<br>royinfotech.patna@gmail.com | 9060180354</small></div></header>`;
 const show = h => app.innerHTML = head() + h;
 const stats = a => `<div class="stats"><div>Course fee<b>${rs(a.fee)}</b></div><div>Jama<b>${rs(a.paid)}</b></div><div>Baaki<b>${rs(a.balance)}</b></div></div>`;
@@ -65,9 +82,17 @@ async function run(fn, ok, ...args) {
   } catch (e) { popup('Internet ya URL check karein. ' + e.message); }
   finally { busy = false; $('load').style.display = 'none'; }
 }
+const icon = (d, s = 22, c = '#4b0f96') => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="${c}" style="flex:none" aria-hidden="true">${d}</svg>`;
+const person = '<circle cx="12" cy="7" r="5"/><path d="M3 22c0-12 18-12 18 0z"/>';
 function home() {
-  show(`<div class="card"><b>Apni fee dekhein</b><input id="sid" placeholder="ID / Admission number">
-  <button onclick="run('getStudent', student, $('sid').value)">Search</button></div>`);
+  app.innerHTML = `<div class="home"><div class="bar">Roy Infotech<span>Computer Education</span></div>
+  <div class="box"><div class="crest"><i></i><img loading="lazy" src="logo.jpg" alt="Roy Infotech logo"><i></i></div>
+  <div class="name">Roy Infotech<span>Computer Education</span></div>
+  <div class="addr">${icon('<path d="M12 1a8 8 0 0 0-8 8c0 6 8 14 8 14s8-8 8-14a8 8 0 0 0-8-8zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/>', 20)}Pakki Dargah, Bankaghat, Patna 803201</div></div>
+  <div class="box"><div class="hero">${icon('<path d="M3 5l13-3v3z" fill="#fff"/><rect x="2" y="6" width="18" height="15" rx="2" fill="#fff"/><path d="M8 10h6M8 13h6M8 10c5 0 5 6 0 6l5 3" stroke="#4b0f96" stroke-width="1.4" fill="none"/><circle cx="19" cy="19" r="5" fill="#12b76a"/><path d="M16.5 19l2 2 3-3.500" stroke="#fff" stroke-width="1.6" fill="none"/>', 64)}<div>Apni <em>Fee</em> Dekhein</div></div>
+  <div class="form"><div class="lab">${icon('<rect x="1" y="4" width="22" height="16" rx="3"/><circle cx="8" cy="10" r="2.500" fill="#fff"/><path d="M4 17c0-5 8-5 8 0zM14 9h6v2h-6zM14 13h6v2h-6z" fill="#fff"/>', 30)}ID / Admission Number</div>
+  <div class="field">${icon(person, 24, '#8a7fa8')}<input id="sid" aria-label="ID / Admission Number" placeholder="Enter Admission Number / ID" onkeydown="if (event.key === 'Enter') $('go').click()"></div>
+  <button id="go" onclick="run('getStudent', student, $('sid').value)">${icon('<circle cx="10" cy="10" r="7" fill="none" stroke="#fff" stroke-width="3"/><path d="M15 15l7 7" stroke="#fff" stroke-width="3"/>', 26)}Search</button></div></div></div>`;
 }
 function student(d) {
   me = d;
@@ -108,23 +133,38 @@ function login() { show(`<div class="card"><b>Admin</b><input id="pin" type="pas
 const val = () => ({id: $('fid').value, name: $('fname').value, course: $('fcourse').value, mobile: $('fmob').value, fee: $('ffee').value, first: $('ffirst').value});
 function admin(d) {
   data = d;
-  show(`<div class="card"><b>1. Course aur fee</b>${d.courses.map(c => `<p>${esc(c.name)}: ${rs(c.fee)}</p>`).join('')}
+  app.innerHTML = `<div class="shell"><nav class="side"><img loading="lazy" src="logo.jpg" alt="logo">
+  <a href="#c1">Courses</a><a href="#c2">Admission</a><a href="#c3">Installment</a><a href="#c4">Verify (${d.pending.length})</a><a href="#c5">Students</a><a href="#c6">QR</a>
+  <button onclick="run('adminData', admin, pin)">Refresh</button><button class="out" onclick="logout()">Logout</button></nav><div>${head()}<div class="card" id="c1"><b>1. Course aur fee</b>${d.courses.map(c => `<p>${esc(c.name)}: ${rs(c.fee)}</p>`).join('')}
   <input id="cname" placeholder="Course (ADCA)"><input id="cfee" type="number" placeholder="Total course fee"><button onclick="run('saveCourse', d => { admin(d); popup('Course fee save ho gayi.', 'good'); }, pin, $('cname').value, $('cfee').value)">Course fee save karein</button></div>
-  <div class="card"><b>2. Admission / Student</b><input id="fid" placeholder="ID / Admission no."><input id="fname" placeholder="Student ka naam">
+  <div class="card" id="c2"><b>2. Admission / Student</b><input id="fid" placeholder="ID / Admission no."><input id="fname" placeholder="Student ka naam">
   <select id="fcourse"><option value="">Course chunein</option>${d.courses.map(c => `<option value="${esc(c.name)}">${esc(c.name)} - ${rs(c.fee)}</option>`).join('')}</select>
   <input id="fmob" type="tel" placeholder="Mobile"><input id="ffee" type="number" placeholder="Alag fee / discount (khali = course fee)">
   <input id="ffirst" type="number" placeholder="Admission ke din jama (jaise 2000)">
   <button id="sbtn" onclick="run('saveStudent', d => { admin(d); popup('Student save ho gaya.', 'good'); }, pin, val(), false)">Student save karein</button></div>
-  <div class="card"><b>Installment entry</b><input id="pid" placeholder="ID"><input id="pamt" type="number" placeholder="Amount"><select id="pmode"><option>Cash</option><option>UPI</option></select>
+  <div class="card" id="c3"><b>Installment entry</b><input id="pid" placeholder="ID"><input id="pamt" type="number" placeholder="Amount"><select id="pmode"><option>Cash</option><option>UPI</option></select>
   <button onclick="run('cash', d => { admin(d); popup('Fee jama ho gayi.', 'good'); }, pin, $('pid').value, $('pamt').value, $('pmode').value)">Jama karein</button></div>
-  <div class="card"><b>Verify karne wale payment (${d.pending.length})</b><p><small>Paisa milne ke baad hi Approve karein.</small></p>${d.pending.map(p => `<p>${esc(p.ID)} | ${rs(p.Amount)} | ${p.Mode} ${p.UTR}<br>
+  <div class="card" id="c4"><b>Verify karne wale payment (${d.pending.length})</b><p><small>Paisa milne ke baad hi Approve karein.</small></p>${d.pending.map(p => `<p>${esc(p.ID)} | ${rs(p.Amount)} | ${p.Mode} ${p.UTR}<br>
   <button class="s" onclick="run('decide', admin, pin, '${p.Receipt}', true)">Approve</button> <button class="s" onclick="run('decide', admin, pin, '${p.Receipt}', false)">Reject</button></p>`).join('')}</div>
-  <div class="card"><b>Students</b><table>${d.students.map((s, i) => `<tr><td>${esc(s.id)}<br>${esc(s.name)}</td><td>Jama ${rs(s.paid)}<br>Baaki ${rs(s.balance)}</td>
-  <td>${s.active ? `<button class="s" onclick="pays(${i})">Payments</button> <button class="s" onclick="edit(${i})">Edit</button> <button class="s" onclick="del(${i})">Delete</button>` : `<button class="s" onclick="run('setActive', admin, pin, data.students[${i}].id, true)">Wapas laayein</button>`}</td></tr>`).join('')}</table></div>
+  <div class="card" id="c5"><b>Students (${d.students.length})</b><input type="search" placeholder="Naam, ID ya course se khojein" value="${esc(query)}" oninput="search(this.value)"><div id="list"></div></div>
   <div id="fix"></div>
-  <div class="card"><b>Institute QR</b><div id="qr"></div></div>`);
+  <div class="card" id="c6"><b>Institute QR</b><div id="qr"></div></div></div></div>`;
+  list();
   new QRCode($('qr'), {text: location.origin + location.pathname, width: 220, height: 220});
 }
+let query = '', page = 0, timer;
+// debounce: typing rukne ke 300ms baad search
+function search(v) { clearTimeout(timer); timer = setTimeout(() => { query = v; page = 0; list(); }, 300); }
+function list() {
+  const q = query.trim().toLowerCase();
+  const all = data.students.map((s, i) => [s, i]).filter(([s]) => (s.id + ' ' + s.name + ' ' + s.course).toLowerCase().includes(q));
+  const pages = Math.max(1, Math.ceil(all.length / 10));
+  page = Math.min(Math.max(page, 0), pages - 1);
+  $('list').innerHTML = `<table>${all.slice(page * 10, page * 10 + 10).map(([s, i]) => `<tr><td>${esc(s.id)}<br><b>${esc(s.name)}</b></td><td>Jama ${rs(s.paid)}<br>Baaki ${rs(s.balance)}</td>
+  <td>${s.active ? `<button class="s" onclick="pays(${i})">Payments</button><button class="s" onclick="edit(${i})">Edit</button><button class="s" onclick="del(${i})">Delete</button>` : `<button class="s" onclick="run('setActive', admin, pin, data.students[${i}].id, true)">Wapas laayein</button>`}</td></tr>`).join('') || '<tr><td>Koi student nahi mila</td></tr>'}</table>
+  <div class="pager"><button class="s" ${page ? '' : 'disabled'} onclick="page--; list()">Pichla</button><span>Page ${page + 1} / ${pages}</span><button class="s" ${page < pages - 1 ? '' : 'disabled'} onclick="page++; list()">Agla</button></div>`;
+}
+function logout() { pin = data = null; query = ''; page = 0; login(); }
 function pays(i) {
   const s = data.students[i], list = s.history.filter(p => p.status === 'APPROVED');
   $('fix').innerHTML = `<div class="card"><b>${esc(s.name)} ke payments</b>${list.map(p => `<p>${p.date} | ${p.receipt} | ${p.mode}</p>
@@ -146,5 +186,6 @@ function del(i) {
   const s = data.students[i];
   popup(s.name + ' ko list se hatayein?', 'ask', () => run('setActive', admin, pin, s.id, false));
 }
+if (ADMIN) document.body.classList.add('admin');
 ADMIN ? login() : home();
 </script></body></html>
